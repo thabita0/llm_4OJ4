@@ -1,0 +1,29 @@
+{
+ "capacity_req_s": 16.502,
+ "burst_req_s": [
+  19.244,
+  16.502,
+  15.493
+ ],
+ "single_request_tpot_ms": 5.03,
+ "single_request_ttft_ms": 78.9,
+ "in_len": 512,
+ "out_len": 128,
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 3080 Ti",
+  "driver_version": "610.60",
+  "temperature.gpu": "72",
+  "clocks.sm": "960 MHz",
+  "clocks.mem": "9251 MHz",
+  "power.draw": "203.10 W",
+  "memory.used": "10904 MiB"
+ },
+ "software": {
+  "python": "3.12.3",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "vllm": "0.35.0",
+  "torch": "2.14.0+cu132",
+  "transformers": "5.25.1"
+ }
+}
