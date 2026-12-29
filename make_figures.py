@@ -1,10 +1,10 @@
-"""Rebuilds Figures 1-4 and Tables 3 and 4 of the report.
+"""Rebuilds Figures 2-5 and Tables 3 and 4 of the report.
 
   python make_figures.py                   the report's own data: writes figures/ and tables/ (about a minute)
   python make_figures.py --data my_data    your own runs: writes my_data/figures/ and my_data/tables/
 
 The data folder must hold session1/ (normal runs, replays and reference runs). Two more are optional:
-session2/ (needed for Table 4 and Figure 4) and a folder starting with "reference", whose runs replace
+session2/ (needed for Table 4 and Figure 5) and a folder starting with "reference", whose runs replace
 the reference runs of session1 at the same request rate.
 """
 import argparse, json, pathlib
@@ -23,7 +23,7 @@ from simulate import simulate
 HERE = pathlib.Path(__file__).resolve().parent
 RATE, COLOR, MARK = {}, {}, {}                           # filled from the data: share of capacity -> requests per second
 TUNED = (3, 5, 8, 12)                                    # traffic patterns used to tune the queueing model
-FIRST_RUN = "L85_same_s0001r1_poisson"                   # the report's data only: left out of the replay check (Section 4.6)
+FIRST_RUN = "L85_same_s0001r1_poisson"                   # the report's data only: left out of the replay check
 GREY = "#6B6B6B"
 
 plt.rcParams.update({
@@ -80,7 +80,7 @@ def table3(s1, ref_extra, left_out):
     return pd.DataFrame(rows), keep
 
 
-def fig1(keep, out):
+def fig2(keep, out):
     g = np.random.default_rng(3)
     fig, ax = plt.subplots(figsize=(3.5, 2.9))
     for i, l in enumerate(RATE):
@@ -94,10 +94,10 @@ def fig1(keep, out):
     ax.set(xlim=(-.55, len(RATE) - .45), ylim=(min(.7, every.min() * .95), max(2.5, every.max() * 1.05)), xlabel="Requests per second", ylabel="p95 of one run ÷ true p95",
            title="Runs scatter more than independence predicts")
     ax.legend(loc="upper left")
-    fig.savefig(out / "fig1_single_runs.png")
+    fig.savefig(out / "fig2_single_runs.png")
 
 
-def fig2(t3, out):
+def fig3(t3, out):
     fig, ax = plt.subplots(figsize=(3.5, 2.7))
     c = t3.interval_correct * 100
     n = len(t3)
@@ -107,7 +107,7 @@ def fig2(t3, out):
     ax.set_xticks(range(n), [str(r) for r in RATE.values()])
     ax.set(xlim=(-.5, n - .45), ylim=(0, 108), yticks=[0, 25, 50, 75, 100], xlabel="Requests per second",
            ylabel="Intervals containing the true p95 (%)", title="Standard intervals miss the true p95 too often")
-    fig.savefig(out / "fig2_interval_coverage.png")
+    fig.savefig(out / "fig3_interval_coverage.png")
 
 
 def queueing_model(s1):
@@ -135,7 +135,7 @@ def queueing_model(s1):
                          for (l, s), x in seen.items()])
 
 
-def fig3(p, out):
+def fig4(p, out):
     fig, ax = plt.subplots(figsize=(3.5, 3.3))
     both = p[["predicted", "measured"]].values
     fits = both.min() > 115 and both.max() < 740         # the report's axis range; other data gets its own
@@ -153,7 +153,7 @@ def fig3(p, out):
     ax.annotate("slowest run", (w.predicted, w.measured), xytext=(w.predicted / 1.95, w.measured * 1.02), fontsize=7, va="center",
                 arrowprops=dict(arrowstyle="-", lw=.6, color=GREY, shrinkB=3))
     ax.legend(loc="lower right", handletextpad=.2)
-    fig.savefig(out / "fig3_queueing_model.png")
+    fig.savefig(out / "fig4_queueing_model.png")
 
 
 def table4(s1, s2):
@@ -176,7 +176,7 @@ def table4(s1, s2):
     return pd.DataFrame(rows), j
 
 
-def fig4(t4, j, out):
+def fig5(t4, j, out):
     rows = (len(t4) + 1) // 2
     fig, axes = plt.subplots(rows, 2, figsize=(7.2, 2.8 * rows), squeeze=False)
     for ax, (l, g), r, letter in zip(axes.flat, j.groupby("load"), t4.itertuples(), "abcdefgh"):
@@ -196,7 +196,7 @@ def fig4(t4, j, out):
     for ax in axes.flat[len(t4):]:
         ax.remove()
     fig.tight_layout()
-    fig.savefig(out / "fig4_two_sessions.png")
+    fig.savefig(out / "fig5_two_sessions.png")
 
 
 def main():
@@ -222,26 +222,26 @@ def main():
     t3, keep = table3(s1, extra, FIRST_RUN if report else None)
     t3.to_csv(tab / "table3_main_results.csv", index=False)
     print("Table 3\n" + t3.to_string(index=False) + "\n")
-    fig1(keep, fig)
-    fig2(t3, fig)
+    fig2(keep, fig)
+    fig3(t3, fig)
 
     if s2:
         t4, j = table4(s1, s2)
         t4.to_csv(tab / "table4_two_sessions.csv", index=False)
         print("Table 4\n" + t4.to_string(index=False) + "\n")
-        fig4(t4, j, fig)
+        fig5(t4, j, fig)
     else:
-        print("No session2 folder: Table 4 and Figure 4 skipped\n")
+        print("No session2 folder: Table 4 and Figure 5 skipped\n")
 
     if all(set(TUNED) < {m["seed"] for m, _ in pick(s1, l, "run")} for l in RATE):
         print("Tuning the queueing model (the slow part) ...")
         p = queueing_model(s1)
-        fig3(p, fig)
+        fig4(p, fig)
         p.round(1).to_csv(tab / "queueing_model_predictions.csv", index=False)
         for l, g in p[~p.seed.isin(TUNED)].groupby("load"):
             print(f"  {RATE[l]} per second: rank correlation {spearmanr(g.predicted, g.measured)[0]:.2f} on the {len(g)} patterns not used for tuning")
     else:
-        print(f"Figure 3 skipped: tuning needs traffic patterns {TUNED} at every rate")
+        print(f"Figure 4 skipped: tuning needs traffic patterns {TUNED} at every rate")
     print(f"\nSaved to {fig} and {tab}")
 
 
